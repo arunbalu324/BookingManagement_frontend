@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Event Booking Management</title>
+  </head>
+  <body>
+    <div id="root">
+      <div style="padding: 2rem; text-align: center; font-family: Arial, sans-serif;">
+        <h2>Loading React App...</h2>
+        <p>If you see this for more than a few seconds, check the browser console (F12) for errors.</p>
+      </div>
+    </div>
+    <!-- Try the test version first: src/main.test.jsx -->
+    <!-- Then switch to: src/main.jsx -->
+    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      // Fallback: if module fails, show error
+      window.addEventListener('error', function(e) {
+        const root = document.getElementById('root');
+        if (root && root.innerHTML.includes('Loading React App')) {
+          root.innerHTML = `
+            <div style="padding: 2rem; font-family: Arial, sans-serif;">
+              <h2 style="color: red;">❌ JavaScript Error Detected</h2>
+              <p>Error: ${e.message}</p>
+              <p>File: ${e.filename}</p>
+              <p>Line: ${e.lineno}</p>
+              <p style="margin-top: 1rem;">Check the browser console (F12) for more details.</p>
+            </div>
+          `;
+        }
+      });
+    </script>
+  </body>
+</html>
+
