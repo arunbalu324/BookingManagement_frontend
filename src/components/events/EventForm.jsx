@@ -82,13 +82,41 @@ const EventForm = ({ event, onSave, onCancel }) => {
         return;
       }
 
+      // Validate time constraints
+      const startTime = new Date(formData.startTime);
+      const endTime = new Date(formData.endTime);
+
+      if (endTime <= startTime) {
+        setError('End time must be after start time');
+        setLoading(false);
+        return;
+      }
+
+      // Validate parent-child time boundaries if parent event is selected
+      if (formData.parentEventId) {
+        const parentEvent = parentEvents.find((e) => String(e.id) === String(formData.parentEventId));
+        if (parentEvent) {
+          const parentStart = new Date(parentEvent.startTime);
+          const parentEnd = new Date(parentEvent.endTime);
+
+          if (startTime < parentStart || endTime > parentEnd) {
+            setError(
+              `Child event time must be within parent event time boundaries. ` +
+              `Parent: ${parentStart.toLocaleString()} - ${parentEnd.toLocaleString()}`
+            );
+            setLoading(false);
+            return;
+          }
+        }
+      }
+
       console.log('Creating event with organizationId:', organizationId, 'Type:', typeof organizationId);
 
       const eventData = {
         title: formData.title,
         description: formData.description || '',
-        startTime: new Date(formData.startTime).toISOString(),
-        endTime: new Date(formData.endTime).toISOString(),
+        startTime: startTime.toISOString(),
+        endTime: endTime.toISOString(),
         capacity: parseInt(formData.capacity),
         organizationId: organizationId,
         parentEventId: formData.parentEventId ? String(formData.parentEventId) : null,
@@ -104,7 +132,9 @@ const EventForm = ({ event, onSave, onCancel }) => {
 
       onSave();
     } catch (err) {
-      setError(err.message || 'Failed to save event');
+      // Handle business rule violations from backend
+      const errorMessage = err.response?.data?.message || err.message || 'Failed to save event';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }

@@ -51,8 +51,22 @@ const ResourceAllocation = ({ event, onAllocationComplete }) => {
     setValidationMessage(null);
 
     try {
+      // Validate quantity based on resource type
+      if (selectedResource) {
+        if (selectedResource.type === 'consumable' && quantity < 1) {
+          setError('Quantity must be at least 1 for consumable resources');
+          setAllocating(false);
+          return;
+        }
+        if (selectedResource.type === 'shareable' && quantity < 1) {
+          setError('Quantity must be at least 1 for shareable resources');
+          setAllocating(false);
+          return;
+        }
+      }
+
       const allocationData = {
-        resourceId: selectedResourceId,
+        resourceId: String(selectedResourceId),
         quantityUsed: quantity || 1,
       };
 
@@ -63,6 +77,7 @@ const ResourceAllocation = ({ event, onAllocationComplete }) => {
         onAllocationComplete();
       }, 1000);
     } catch (err) {
+      // Handle business rule violations from backend
       const errorMsg = err.response?.data?.message || err.message || 'Failed to allocate resource';
       setError(errorMsg);
       setValidationMessage(errorMsg);
@@ -71,7 +86,7 @@ const ResourceAllocation = ({ event, onAllocationComplete }) => {
     }
   };
 
-  const selectedResource = resources.find((r) => r.id === parseInt(selectedResourceId));
+  const selectedResource = resources.find((r) => String(r.id) === String(selectedResourceId));
 
   if (loading) return <LoadingSpinner message="Loading resources..." />;
 
@@ -80,9 +95,21 @@ const ResourceAllocation = ({ event, onAllocationComplete }) => {
       <h3>Allocate Resource to Event: {event.title || event.name}</h3>
       
       {error && <ErrorMessage error={error} />}
-      {validationMessage && (
-        <div className={`validation-message ${error ? 'error' : 'success'}`}>
+      {validationMessage && !error && (
+        <div className="success-message" style={{ color: '#27ae60', marginBottom: '1rem', padding: '0.5rem', backgroundColor: '#d4edda', borderRadius: '4px' }}>
           {validationMessage}
+        </div>
+      )}
+      {selectedResource && (
+        <div style={{ marginBottom: '1rem', padding: '0.5rem', backgroundColor: '#f8f9fa', borderRadius: '4px', fontSize: '0.9rem' }}>
+          <p><strong>Resource Type:</strong> {selectedResource.type}</p>
+          <p><strong>Scope:</strong> {selectedResource.organizationId ? 'Organization-scoped' : 'Global (can be shared across organizations)'}</p>
+          {selectedResource.maxConcurrentUsage && (
+            <p><strong>Max Concurrent Usage:</strong> {selectedResource.maxConcurrentUsage}</p>
+          )}
+          {selectedResource.totalQuantity !== null && selectedResource.totalQuantity !== undefined && (
+            <p><strong>Total Quantity Available:</strong> {selectedResource.totalQuantity}</p>
+          )}
         </div>
       )}
 
@@ -100,7 +127,7 @@ const ResourceAllocation = ({ event, onAllocationComplete }) => {
             <option value="">-- Select Resource --</option>
             {resources.map((resource) => (
               <option key={resource.id} value={resource.id}>
-                {resource.name} ({resource.type})
+                {resource.name} ({resource.type}) - {resource.organizationId ? 'Org' : 'Global'}
               </option>
             ))}
           </select>

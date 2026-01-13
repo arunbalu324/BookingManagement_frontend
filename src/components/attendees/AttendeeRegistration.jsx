@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useOrganization } from '../../context/OrganizationContext';
-import { registerInternalAttendee, registerExternalAttendee, getInternalUsers } from '../../services/api';
+import { registerForEvent, getInternalUsers } from '../../services/api';
 import LoadingSpinner from '../LoadingSpinner';
 import ErrorMessage from '../ErrorMessage';
 
@@ -48,20 +48,30 @@ const AttendeeRegistration = ({ event, onRegistrationComplete }) => {
     setSuccessMessage(null);
 
     try {
+      // Use the correct API format: either userId OR externalEmail, not both
       if (registrationType === 'internal') {
         if (!selectedUserId) {
           setError('Please select a user');
           setRegistering(false);
           return;
         }
-        await registerInternalAttendee(null, event.id, selectedUserId);
+        // Use registerForEvent with userId only
+        await registerForEvent(event.id, { userId: String(selectedUserId) });
       } else {
-        if (!email) {
-          setError('Please enter an email address');
+        if (!email || !email.trim()) {
+          setError('Please enter a valid email address');
           setRegistering(false);
           return;
         }
-        await registerExternalAttendee(null, event.id, email);
+        // Validate email format
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+          setError('Please enter a valid email address');
+          setRegistering(false);
+          return;
+        }
+        // Use registerForEvent with externalEmail only
+        await registerForEvent(event.id, { externalEmail: email.trim() });
       }
 
       setSuccessMessage('Attendee registered successfully!');
@@ -71,7 +81,9 @@ const AttendeeRegistration = ({ event, onRegistrationComplete }) => {
         setSelectedUserId('');
       }, 1000);
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to register attendee');
+      // Handle business rule violations (e.g., double-booking, already registered)
+      const errorMessage = err.response?.data?.message || err.message || 'Failed to register attendee';
+      setError(errorMessage);
     } finally {
       setRegistering(false);
     }

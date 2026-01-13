@@ -45,11 +45,17 @@ const ResourceForm = ({ resource, onSave, onCancel }) => {
     setError(null);
 
     try {
+      // Handle organizationId - can be null for global resources
+      let organizationId = null;
+      if (formData.organizationId && formData.organizationId.trim() !== '') {
+        organizationId = formData.organizationId.trim();
+      }
+
       const resourceData = {
         name: formData.name,
         description: formData.description || '',
         type: formData.type,
-        organizationId: formData.organizationId || null,
+        organizationId: organizationId,
       };
 
       // Add type-specific fields

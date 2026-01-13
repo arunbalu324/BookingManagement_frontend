@@ -37,6 +37,9 @@ const ResourceCard = ({ resource, onClick, onEdit, onDelete }) => {
           )}
           <div className="resource-details">
             <p><strong>Type:</strong> {getTypeLabel(resource.type)}</p>
+            <p>
+              <strong>Scope:</strong> {resource.organizationId ? 'Organization' : 'Global (Shared)'}
+            </p>
             {resource.maxConcurrentUsage && (
               <p><strong>Max Concurrent Usage:</strong> {resource.maxConcurrentUsage}</p>
             )}

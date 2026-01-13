@@ -50,6 +50,7 @@ api.interceptors.response.use(
 
 // Organizations
 export const getOrganizations = () => api.get('/organizations');
+export const getOrganization = (organizationId) => api.get(`/organizations/${organizationId}`);
 
 // Events
 export const getEvents = (organizationId = null) => {
@@ -69,6 +70,7 @@ export const deleteEvent = (eventId) => api.delete(`/events/${eventId}`);
 export const getResources = (organizationId = null) => {
   const params = {};
   // Only add organizationId if it's a valid UUID string
+  // When provided, returns both org-scoped AND global resources
   if (organizationId && typeof organizationId === 'string' && organizationId.length > 10) {
     params.organizationId = organizationId;
   }
@@ -78,6 +80,18 @@ export const getResource = (resourceId) => api.get(`/resources/${resourceId}`);
 export const createResource = (resourceData) => api.post('/resources', resourceData);
 export const updateResource = (resourceId, resourceData) => api.patch(`/resources/${resourceId}`, resourceData);
 export const deleteResource = (resourceId) => api.delete(`/resources/${resourceId}`);
+
+// Resource-specific endpoints
+export const getConsumableUsage = (resourceId) => 
+  api.get(`/resources/${resourceId}/consumable-usage`);
+export const getConsumableTotal = (resourceId) => 
+  api.get(`/resources/${resourceId}/consumable-total`);
+export const getShareableConcurrent = (resourceId, startTime, endTime) => 
+  api.get(`/resources/${resourceId}/shareable-concurrent`, { 
+    params: { startTime, endTime } 
+  });
+export const getExclusiveAllocations = (resourceId) => 
+  api.get(`/resources/${resourceId}/exclusive-allocations`);
 
 // Resource Allocation
 export const allocateResource = (eventId, allocationData) => 
@@ -128,10 +142,24 @@ export const getResourceViolationsReport = (params = {}) =>
   api.get('/reports/resource-violations', { params });
 export const getResourceUtilizationReport = (params = {}) => 
   api.get('/reports/resource-utilization', { params });
+export const getResourceUtilizationPerOrganization = (organizationId = null, params = {}) => {
+  const queryParams = { ...params };
+  if (organizationId && typeof organizationId === 'string' && organizationId.length > 10) {
+    queryParams.organizationId = organizationId;
+  }
+  return api.get('/reports/resource-utilization-per-organization', { params: queryParams });
+};
 export const getParentChildValidationReport = (params = {}) => 
   api.get('/reports/parent-child-validation', { params });
-export const getExternalAttendeeThresholdsReport = (params = {}) => 
-  api.get('/reports/external-attendee-thresholds', { params });
+export const getExternalAttendeeThresholdsReport = (threshold = null, params = {}) => {
+  const queryParams = { ...params };
+  if (threshold !== null) {
+    queryParams.threshold = threshold;
+  }
+  return api.get('/reports/external-attendee-thresholds', { params: queryParams });
+};
+export const getGlobalResourceUsageReport = (params = {}) => 
+  api.get('/reports/global-resource-usage', { params });
 
 // Legacy report methods (for backward compatibility)
 export const getResourceUsageReport = (organizationId, params = {}) => 
